@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Duck & Dog Surprise</title>
+<style>
+  :root{
+    --bg:#ffc0cb;
+    --panel:#ffffffcc;
+    --text:#111;
+    --muted:#676767;
+    --ring:#ff5ea3;
+    --ok:#111;
+    --ok-contrast:#fff;
+    --soft:#e9e9e9;
+    --radius:18px;
+  }
+
+  html,body{height:100%;margin:0;overflow:hidden;}
+  body{
+    background:radial-gradient(1200px 800px at 20% -10%, #ffc4cf40 0%, #0000 60%),
+               radial-gradient(1200px 800px at 120% 110%, #ffc4cf40 0%, #0000 60%),
+               var(--bg);
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial;
+  }
+
+  .hint{
+    position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);
+    color:white;font-size:clamp(24px,6vmin,42px);font-weight:800;
+    text-shadow:0 6px 18px rgba(0,0,0,.35);user-select:none;z-index:5;
+  }
+
+  .duck{position:absolute;width:min(25vmin,250px);aspect-ratio:1/1;cursor:pointer;user-select:none;}
+  .duck img{width:100%;height:100%;object-fit:contain;transform:scaleX(-1);transition:transform .1s linear;}
+
+  .dog {
+    position: absolute;
+    bottom: 40px;
+    left: 0;
+    width: min(22vmin,200px);
+    aspect-ratio: 1/1;
+    z-index: 4;
+    user-select: none;
+    pointer-events: none;
+  }
+  .dog img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    transform: scaleX(1);
+    transition: transform 0.15s linear;
+  }
+
+  .paper{
+    position:fixed;width:min(20vmin,160px);
+    transform:translate(-50%,-50%) rotate(12deg);
+    pointer-events:none;z-index:6;
+    filter:drop-shadow(0 10px 16px rgba(0,0,0,.18));
+  }
+  .paper.landed{pointer-events:auto;cursor:pointer;}
+
+  .overlay{
+    position:fixed;inset:0;background:rgba(255,255,255,0.9);
+    display:grid;place-items:center;opacity:0;pointer-events:none;
+    transition:opacity .25s ease;z-index:10;
+  }
+  .overlay.show{opacity:1;pointer-events:auto;}
+  .card{
+    background:white;color:black;padding:30px 36px;border-radius:16px;
+    border:2px solid #000;max-width:80vw;text-align:center;
+    box-shadow:0 30px 60px rgba(0,0,0,.18);
+  }
+  .card h1{margin:0 0 8px;font-size:clamp(24px,5vmin,40px);}
+  .card p{margin:0;font-size:clamp(16px,3vmin,20px);}
+  .card button{margin-top:18px;padding:12px 18px;border:none;border-radius:12px;cursor:pointer;font-weight:700;background:black;color:white;}
+
+  .modal{
+    position:fixed;inset:0;display:grid;place-items:center;
+    background:rgba(0,0,0,.35);backdrop-filter:blur(6px);
+    opacity:0;pointer-events:none;transition:opacity .2s ease;z-index:20;
+  }
+  .modal.show{opacity:1;pointer-events:auto;}
+  .dialog{
+    width:min(92vw,520px);
+    background:var(--panel);color:var(--text);
+    border:1.5px solid rgba(0,0,0,.7);
+    border-radius:var(--radius);padding:26px 22px;
+    box-shadow:0 24px 60px rgba(0,0,0,.30),inset 0 1px 0 rgba(255,255,255,.6);
+    text-align:center;backdrop-filter:blur(10px) saturate(1.2);
+  }
+  .dialog h2{margin:4px 0 6px;font-size:clamp(22px,5vmin,32px);font-weight:900;}
+  .dialog p{margin:0 0 16px;color:var(--muted);font-size:clamp(14px,3vmin,18px);}
+  .field{position:relative;display:flex;align-items:center;border:2px solid #000;border-radius:14px;background:#fff;padding-right:46px;isolation:isolate;box-shadow:0 8px 0 #000;}
+  .field input{flex:1;border:0;outline:0;background:transparent;padding:12px 14px;font-size:16px;border-radius:12px;}
+  .toggle{position:absolute;right:8px;top:50%;transform:translateY(-50%);border:2px solid #000;background:#f2f2f2;border-radius:10px;padding:6px 10px;cursor:pointer;font-weight:700;}
+  .row{display:flex;gap:12px;margin-top:16px;}
+  .btn{flex:1;padding:12px 16px;border:2px solid #000;border-radius:14px;cursor:pointer;font-weight:800;box-shadow:0 8px 0 #000;background:var(--soft);transition:transform .05s ease,box-shadow .05s ease,filter .2s ease;}
+  .btn:hover{filter:brightness(0.96);}
+  .btn:active{transform:translateY(2px);box-shadow:0 6px 0 #000;}
+  .btn.primary{background:var(--ok);color:var(--ok-contrast);}
+  .error{color:#d02525;font-weight:800;margin:10px 0 4px;min-height:1.2em;text-shadow:0 1px 0 #fff;}
+</style>
+</head>
+<body>
+  <div class="hint">คลิกเป็ดให้โดน</div>
+
+  <div class="duck" id="duck">
+    <img id="duckImg" src="duck.gif" alt="duck">
+  </div>
+
+  <div class="dog" id="dog">
+    <img src="dog.gif" alt="dog">
+  </div>
+
+  <div class="modal" id="pwModal" aria-hidden="true">
+    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="pwTitle">
+      <h2 id="pwTitle">แฮร่ไม่ได้อ่านง่ายๆหรอกก</h2>
+      <p>ป้อนรหัสผ่านเพื่อเปิดข้อความลับ</p>
+      <p>คำใบ้คือ -4i>-12u</p>
+
+      <div class="field" id="pwField">
+        <input id="pwInput" type="password" placeholder="รหัสผ่าน" autocomplete="off" />
+        <button class="toggle" id="pwToggle">แสดง</button>
+      </div>
+
+      <div class="error" id="pwError"></div>
+      <div class="row">
+        <button class="btn" id="pwCancel">ยกเลิก</button>
+        <button class="btn primary" id="pwOk">ยืนยัน</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay" id="overlay">
+    <div class="card">
+      <h1>Happy 4 M na kubb!</h1>
+      <p>รักนะะะ 💗
+        ขอบคณที่เข้ามาเป็นความสุขของเค้า อาจจะมีไม่เข้าใจกันบ้าง
+        แต่เค้าพร้อมจะสู้กับเค้าคนนั้นเพื่แฟนเสมอออ
+        เค้าอยากจะบอกว่าเค้ารักแฟนที่สุดในโลกต่อให้แฟนจะเหน่ย
+        หรือแฟนท้อเรื่องอะไรแค่หันมาแฟนมีเค้ายุตลอดด เค้าจาเปนคนที่กอดแฟนแน่นๆ
+        จะเป็นคนที่คอยให้กำลังใจแฟนเองง!!
+        รักแฟนที่สุดในโลกเลยยยยย 💗💗
+      </p>
+      <button id="close">ปิด</button>
+    </div>
+  </div>
+
+<script>
+const duck=document.getElementById('duck');
+const img=document.getElementById('duckImg');
+const overlay=document.getElementById('overlay');
+const closeBtn=document.getElementById('close');
+const PASSWORD='i<3u';
+
+const pwModal=document.getElementById('pwModal');
+const pwField=document.getElementById('pwField');
+const pwInput=document.getElementById('pwInput');
+const pwOk=document.getElementById('pwOk');
+const pwCancel=document.getElementById('pwCancel');
+const pwError=document.getElementById('pwError');
+const pwToggle=document.getElementById('pwToggle');
+
+let onPasswordSuccess=null;
+function openPwModal(callback){onPasswordSuccess=callback;pwError.textContent='';pwInput.value='';pwModal.classList.add('show');setTimeout(()=>pwInput.focus(),0);}
+function closePwModal(){pwModal.classList.remove('show');}
+function submitPassword(){
+  if(pwInput.value.trim()===PASSWORD){closePwModal();onPasswordSuccess?.();}
+  else{pwError.textContent='รหัสผ่านไม่ถูกต้อง';pwField.classList.remove('shake');void pwField.offsetWidth;pwField.classList.add('shake');pwInput.select();}
+}
+pwOk.onclick=submitPassword;pwCancel.onclick=closePwModal;
+pwInput.onkeydown=e=>{if(e.key==='Enter')submitPassword();if(e.key==='Escape')closePwModal();};
+pwModal.onclick=e=>{if(e.target===pwModal)closePwModal();};
+pwToggle.onclick=()=>{const show=pwInput.type==='text';pwInput.type=show?'password':'text';pwToggle.textContent=show?'แสดง':'ซ่อน';pwInput.focus();};
+
+/* การเคลื่อนที่ของเป็ด */
+let dx=2,dy=1.6,x=120,y=120;
+img.style.transform=dx>0?'scaleX(-1)':'scaleX(1)';
+function moveDuck(){
+  const w=innerWidth,h=innerHeight,dw=duck.offsetWidth,dh=duck.offsetHeight;
+  x+=dx;y+=dy;
+  if(x<=0||x+dw>=w){dx=-dx;img.style.transform=dx>0?'scaleX(-1)':'scaleX(1)';}
+  if(y<=0||y+dh>=h){dy=-dy;}
+  duck.style.left=x+'px';duck.style.top=y+'px';
+  requestAnimationFrame(moveDuck);
+}
+requestAnimationFrame(moveDuck);
+
+duck.addEventListener('click',()=>{
+  const rect=duck.getBoundingClientRect();
+  const mouthX=(dx>0)?(rect.right-rect.width*0.14):(rect.left+rect.width*0.14);
+  const mouthY=rect.top+rect.height*0.32;
+  const paper=document.createElement('img');
+  paper.src='paper.png';paper.alt='paper';paper.className='paper';document.body.appendChild(paper);
+  let px=mouthX,py=mouthY,vy=0,ay=0.6;const floorMargin=30;
+  function render(){paper.style.left=px+'px';paper.style.top=py+'px';}
+  const drop=()=>{const ph=paper.getBoundingClientRect().height||80;const floorY=innerHeight-floorMargin-ph/2;vy+=ay;py+=vy;if(py>=floorY){py=floorY;paper.classList.add('landed');render();return;}render();requestAnimationFrame(drop);};
+  render();requestAnimationFrame(drop);
+  paper.onclick=()=>{if(paper.classList.contains('landed'))openPwModal(()=>overlay.classList.add('show'));};
+});
+overlay.onclick=e=>{if(e.target===overlay)overlay.classList.remove('show');};
+closeBtn.onclick=()=>overlay.classList.remove('show');
+
+/* หมาเคลื่อนที่แนวนอน */
+const dog=document.getElementById('dog');
+const dogImg=dog.querySelector('img');
+let dxDog=2,xDog=0;
+function moveDog(){
+  const w=innerWidth,dw=dog.offsetWidth;xDog+=dxDog;
+  if(xDog<=0||xDog+dw>=w){dxDog=-dxDog;dogImg.style.transform=dxDog>0?'scaleX(1)':'scaleX(-1)';}
+  dog.style.left=xDog+'px';
+  requestAnimationFrame(moveDog);
+}
+requestAnimationFrame(moveDog);
+</script>
+</body>
+</html>

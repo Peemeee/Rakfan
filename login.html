@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>เริ่มเกม</title>
+  <style>
+    body {
+      margin: 0;
+      height: 100vh;
+      background: pink;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow: hidden;
+    }
+    button {
+      background: white;
+      color: black;
+      border: none;
+      padding: 16px 32px;
+      border-radius: 50px;
+      font-size: 1.5rem;
+      cursor: pointer;
+      box-shadow: 0 5px 10px rgba(0,0,0,0.2);
+      z-index: 2;
+    }
+    canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <button id="startBtn">เริ่มเกม</button>
+  <canvas id="snow"></canvas>
+  <script>
+    const canvas = document.getElementById('snow');
+    const ctx = canvas.getContext('2d');
+    const hearts = [];
+    const heartImg = new Image();
+    heartImg.src = 'pixil-frame-0.png'; // ใช้รูปหัวใจที่อัปโหลด
+
+    function resize() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    function createHeart() {
+      return {
+        x: Math.random() * canvas.width,
+        y: -20,
+        size: 35 + Math.random() * 20,
+        speed: 1 + Math.random() * 2,
+        drift: (Math.random() - 0.5) * 2
+      };
+    }
+
+    function drawHearts() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      for (let heart of hearts) {
+        ctx.drawImage(heartImg, heart.x, heart.y, heart.size, heart.size);
+        heart.y += heart.speed;
+        heart.x += heart.drift;
+      }
+      while (hearts.length < 30) hearts.push(createHeart());
+      requestAnimationFrame(drawHearts);
+    }
+
+    heartImg.onload = drawHearts;
+
+    document.getElementById('startBtn').addEventListener('click', () => {
+      window.location.href = 'index.html';
+    });
+  </script>
+</body>
+</html>
